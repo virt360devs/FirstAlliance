@@ -1,9 +1,9 @@
 [package]
 name = "FirstAlliance"
 version = "0.1.0"
-edition = "2026"
+edition = "2024"
 
 [dependencies]
-reqwest = "0.13.5"
+reqwest = { version = "0.13.5", features = ["blocking", "json"] }
 rusqlite = "0.43.0"
-serde = "1.0.229"
+serde = { version = "1.0.229", features = ["derive"] }

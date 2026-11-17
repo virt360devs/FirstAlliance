@@ -1,6 +1,6 @@
 
 
-mod tba {
+pub mod tba {
     use std::env;
     use reqwest::blocking::Client;
     use serde::Deserialize;
@@ -20,7 +20,7 @@ mod tba {
 
         let event = client
             .get(&url)
-            .header("X-TBA-Auth-Key", env::var("TBA_API_KEY");)
+            .header("X-TBA-Auth-Key", env::var("TBA_API_KEY").expect("Set the TBA_API_KEY environment variable"))
             .send()?
             .error_for_status()?
             .json()?;
