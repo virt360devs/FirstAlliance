@@ -10,6 +10,7 @@ pub struct Event {
     pub event_type: i32,
     pub week: Option<u32>,
 }
+#[derive(Deserialize, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum AllianceColor {
     Red,
@@ -19,7 +20,7 @@ pub enum AllianceColor {
 pub struct Alliance {
     pub alliance: AllianceColor,
     pub teams: Vec<String>,
-    pub score: u32,
+    pub score: u64,
 }
 
 pub struct Match {
@@ -47,19 +48,19 @@ pub fn get_event(event_key : &str, key : &String) -> Result<Event, reqwest::Erro
     return Ok(event);
 }
 
-pub fn get_alliance(json : Value, color : AllianceColor) -> Alliance {
-    let keys: Vec<&Str> = json["team_keys"]
+pub fn get_alliance(json : &Value, color : AllianceColor) -> Alliance {
+    let keys: Vec<String> = json["team_keys"]
         .as_array()
         .unwrap()
         .iter()
         .map(|v| v.as_str().unwrap().to_string())
-        .collect(),
+        .collect();
 
     let result = Alliance {
         alliance: color,
         teams: keys,
         score: json["score"].as_u64().unwrap() as u64
-    }
+    };
     return result
 }
 
@@ -78,8 +79,8 @@ pub fn get_match(match_key : &str, key : &String) -> Result<Match, reqwest::Erro
         time: json["time"].as_u64().unwrap() as u64,
         red_score: json["alliances"]["red"]["score"].as_u64().unwrap() as u64,
         blue_score: json["alliances"]["blue"]["score"].as_u64().unwrap() as u64,
-        red: get_alliance(json["alliances"]["red"], AllianceColor::Red),
-        blue: get_alliance(json["alliances"]["blue"], AllianceColor::Blue)
+        red: get_alliance(&json["alliances"]["red"], AllianceColor::Red),
+        blue: get_alliance(&json["alliances"]["blue"], AllianceColor::Blue)
     };
     return Ok(result);
 }
