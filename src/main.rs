@@ -1,7 +1,10 @@
 mod tba;
-use tba::tba::get_event;
+use std::env;
+use tba::get_event;
 fn main() {
     println!("Hello, world!");
-    let test = get_event("2026misal").unwrap().name;
+    let key: String = env::var("TBA_API_KEY").expect("Set the TBA_API_KEY environment variable");
+
+    let test = get_event("2026misal", &key).unwrap().name;
     println!("{}", &test);
 }
