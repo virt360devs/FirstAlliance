@@ -1,4 +1,5 @@
 mod tba;
+mod db;
 use std::env;
 use tba::{get_event, get_match};
 fn main() {

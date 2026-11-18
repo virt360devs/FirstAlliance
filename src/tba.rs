@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 use reqwest::blocking::Client;
 use serde::Deserialize;
 use serde_json::Value;
