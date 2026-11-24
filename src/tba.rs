@@ -27,9 +27,9 @@ pub struct Alliance {
 pub struct Match {
     pub key: String,
     pub event_key: String,
-    pub time: u64,
-    pub red_score: u64, 
-    pub blue_score: u64,
+    pub time: i64,
+    pub red_score: i64, 
+    pub blue_score: i64,
     pub red : Alliance,
     pub blue : Alliance,
 

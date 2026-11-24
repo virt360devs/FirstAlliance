@@ -6,6 +6,25 @@ use crate::tba::{Match, Event, AllianceColor, Alliance};
 pub fn create_connection() -> Result<Connection, rusqlite::Error> {
     Connection::open("./db/firstAlliance.db")
 }
+pub fn db_set_match(m: &Match, conn : &Connection) -> Result<()> {
+    conn.execute(
+        "INSERT INTO matches (key, event_key, time, red_score, blue_score)
+        VALUES (?1, ?2, ?3, ?4, ?5)
+        ON CONFLICT(KEY) DO UPDATE SET
+            event_key = excluded.event_key,
+            time = excluded.time,
+            red_score = excluded.red_score,
+            blue_score = excluded.blue_score",
+            params![m.key, m.event_key, m.time, m.red_score, m.blue_score]
+    )?;
+    Ok(())
+}
+
+pub fn db_get_match(match_key : &str, conn : &Connection) -> Result<Match> {
+    conn.query_row(
+        "SELECT key, event_key, time, red_score, blue_score FROM matches WHERE key = ?1"
+    )
+}
 
 pub fn db_set_event(event : &Event, conn : &Connection) -> Result<()> {
     conn.execute(
