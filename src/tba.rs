@@ -35,7 +35,7 @@ pub struct Match {
 
 }
 
-pub fn get_event(event_key : &str, key : &String) -> Result<Event, reqwest::Error> {
+pub fn api_get_event(event_key : &str, key : &String) -> Result<Event, reqwest::Error> {
     let url = format!("{}/event/{}", ENDPOINT, event_key);
     let client = Client::new();
 
@@ -49,7 +49,7 @@ pub fn get_event(event_key : &str, key : &String) -> Result<Event, reqwest::Erro
     return Ok(event);
 }
 
-pub fn get_alliance(json : &Value, color : AllianceColor) -> Alliance {
+pub fn api_get_alliance(json : &Value, color : AllianceColor) -> Alliance {
     let keys: Vec<String> = json["team_keys"]
         .as_array()
         .unwrap()
@@ -65,7 +65,7 @@ pub fn get_alliance(json : &Value, color : AllianceColor) -> Alliance {
     return result
 }
 
-pub fn get_match(match_key : &str, key : &String) -> Result<Match, reqwest::Error> {
+pub fn api_get_match(match_key : &str, key : &String) -> Result<Match, reqwest::Error> {
     let url = format!("{}/match/{}", ENDPOINT, match_key);
     let client = Client::new();
     let json : Value = client
@@ -80,8 +80,8 @@ pub fn get_match(match_key : &str, key : &String) -> Result<Match, reqwest::Erro
         time: json["time"].as_u64().unwrap() as u64,
         red_score: json["alliances"]["red"]["score"].as_u64().unwrap() as u64,
         blue_score: json["alliances"]["blue"]["score"].as_u64().unwrap() as u64,
-        red: get_alliance(&json["alliances"]["red"], AllianceColor::Red),
-        blue: get_alliance(&json["alliances"]["blue"], AllianceColor::Blue)
+        red: api_get_alliance(&json["alliances"]["red"], AllianceColor::Red),
+        blue: api_get_alliance(&json["alliances"]["blue"], AllianceColor::Blue)
     };
     return Ok(result);
 }
