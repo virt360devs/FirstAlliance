@@ -77,9 +77,9 @@ pub fn api_get_match(match_key : &str, key : &String) -> Result<Match, reqwest::
     let result = Match {
         key: json["key"].as_str().unwrap().to_string(),
         event_key: json["event_key"].as_str().unwrap().to_string(),
-        time: json["time"].as_u64().unwrap() as u64,
-        red_score: json["alliances"]["red"]["score"].as_u64().unwrap() as u64,
-        blue_score: json["alliances"]["blue"]["score"].as_u64().unwrap() as u64,
+        time: json["time"].as_i64().unwrap() as i64,
+        red_score: json["alliances"]["red"]["score"].as_i64().unwrap() as i64,
+        blue_score: json["alliances"]["blue"]["score"].as_i64().unwrap() as i64,
         red: api_get_alliance(&json["alliances"]["red"], AllianceColor::Red),
         blue: api_get_alliance(&json["alliances"]["blue"], AllianceColor::Blue)
     };
