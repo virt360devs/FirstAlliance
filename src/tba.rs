@@ -19,6 +19,7 @@ pub enum AllianceColor {
 }
 
 pub struct Alliance {
+    pub key: String,
     pub alliance: AllianceColor,
     pub teams: Vec<String>,
     pub score: u64,
@@ -49,7 +50,7 @@ pub fn api_get_event(event_key : &str, key : &String) -> Result<Event, reqwest::
     return Ok(event);
 }
 
-pub fn api_get_alliance(json : &Value, color : AllianceColor) -> Alliance {
+pub fn api_get_alliance(json : &Value, color : AllianceColor, match_key : &str) -> Alliance {
     let keys: Vec<String> = json["team_keys"]
         .as_array()
         .unwrap()
@@ -58,6 +59,7 @@ pub fn api_get_alliance(json : &Value, color : AllianceColor) -> Alliance {
         .collect();
 
     let result = Alliance {
+        key: format!("{}_{:?}", match_key, color),
         alliance: color,
         teams: keys,
         score: json["score"].as_u64().unwrap() as u64
@@ -80,8 +82,8 @@ pub fn api_get_match(match_key : &str, key : &String) -> Result<Match, reqwest::
         time: json["time"].as_i64().unwrap() as i64,
         red_score: json["alliances"]["red"]["score"].as_i64().unwrap() as i64,
         blue_score: json["alliances"]["blue"]["score"].as_i64().unwrap() as i64,
-        red: api_get_alliance(&json["alliances"]["red"], AllianceColor::Red),
-        blue: api_get_alliance(&json["alliances"]["blue"], AllianceColor::Blue)
+        red: api_get_alliance(&json["alliances"]["red"], AllianceColor::Red, match_key),
+        blue: api_get_alliance(&json["alliances"]["blue"], AllianceColor::Blue, match_key)
     };
     return Ok(result);
 }
