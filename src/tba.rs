@@ -18,14 +18,14 @@ pub enum AllianceColor {
     Blue,
 }
 
-pub struct TeamInMatch {
+pub struct Match_Team {
     pub key: String,
-    pub epa_after: i64,
+    pub epa_after: f64,
 }
 pub struct Alliance {
     pub key: String,
     pub alliance: AllianceColor,
-    pub teams: Vec<String>,
+    pub teams: Vec<Match_Team>,
     pub score: i64,
     pub auto_score: i64,
     pub tele_score: i64,
@@ -60,11 +60,14 @@ pub fn api_get_event(event_key : &str, key : &String) -> Result<Event, reqwest::
 }
 
 pub fn api_get_alliance(json : &Value, breakdown : &Value, color : AllianceColor, match_key : &str) -> Alliance {
-    let keys: Vec<String> = json["team_keys"]
+    let teams: Vec<Match_Team> = json["team_keys"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|v| v.as_str().unwrap().to_string())
+        .map(|v| Match_Team {
+            key: v.as_str().unwrap().to_string(),
+            epa_after: 0.0,
+        })
         .collect();
 
     let side = match color {
@@ -78,7 +81,7 @@ pub fn api_get_alliance(json : &Value, breakdown : &Value, color : AllianceColor
     let result = Alliance {
         key: format!("{}_{:?}", match_key, color),
         alliance: color,
-        teams: keys,
+        teams: teams,
         score: score,
         auto_score: breakdown[side]["totalAutoPoints"].as_i64().unwrap() as i64,
         tele_score: breakdown[side]["totalTeleopPoints"].as_i64().unwrap() as i64,

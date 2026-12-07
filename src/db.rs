@@ -2,7 +2,7 @@
 #![allow(unused_imports)]
 use rusqlite::{Connection, Result, params};
 use rusqlite::types::{ToSql, ToSqlOutput, FromSql, FromSqlError, FromSqlResult, ValueRef};
-use crate::tba::{Match, Event, AllianceColor, Alliance};
+use crate::tba::{Match, Event, AllianceColor, Alliance, Match_Team};
 
 impl FromSql for AllianceColor {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
@@ -43,9 +43,23 @@ pub fn db_set_alliance(match_key : &str, alliance : &Alliance, conn : &Connectio
         clean_score = excluded.clean_score",
         params![alliance.key, match_key, alliance.alliance, alliance.score, alliance.auto_score, alliance.tele_score, alliance.clean_score]
   )?;
+  for team in &alliance.teams {
+    db_set_match_team(match_key, &alliance.key, team, conn)?;
+  }
   Ok(())
 }
 
+pub fn db_set_match_team(match_key : &str, alliance_key : &str, team : &Match_Team, conn : &Connection) -> Result<()> {
+    conn.execute(
+        "INSERT INTO match_team (match_key, alliance_key, team_key, epa_after)
+        VALUES (?1, ?2, ?3, ?4)
+        ON CONFLICT(match_key, team_key) DO UPDATE SET
+            alliance_key = excluded.alliance_key,
+            epa_after = excluded.epa_after",
+            params![match_key, alliance_key, team.key, team.epa_after]
+    )?;
+    Ok(())
+}
 
 pub fn db_set_match(m: &Match, conn : &Connection) -> Result<()> {
     conn.execute(
@@ -58,6 +72,8 @@ pub fn db_set_match(m: &Match, conn : &Connection) -> Result<()> {
             blue_score = excluded.blue_score",
             params![m.key, m.event_key, m.time, m.red_score, m.blue_score]
     )?;
+    db_set_alliance(&m.key, &m.red, conn)?;
+    db_set_alliance(&m.key, &m.blue, conn)?;
     Ok(())
 }
 
@@ -76,13 +92,24 @@ pub fn db_set_event(event : &Event, conn : &Connection) -> Result<()> {
 }
 
 pub fn db_get_alliance(alliance_key : &str, conn: &Connection) -> Result<Alliance> {
+    let mut stmt = conn.prepare("SELECT team_key, epa_after FROM match_team WHERE alliance_key = ?1")?;
+    let teams = stmt
+        .query_map(params![alliance_key], |row| {
+            Ok(Match_Team {
+                key: row.get(0)?,
+                epa_after: row.get(1)?,
+            })
+        })?
+        .collect::<Result<Vec<Match_Team>>>()?;
+
     conn.query_row(
-        "SELECT key, match_key, alliance_color, score, auto_score, tele_score, auto_score, clean_score WHERE key = ?1",
+        "SELECT key, alliance_color, score, auto_score, tele_score, clean_score FROM match_alliances WHERE key = ?1",
         params![alliance_key],
         |row| {
             Ok(Alliance {
                 key: row.get(0)?,
                 alliance: row.get(1)?,
+                teams: teams,
                 score: row.get(2)?,
                 auto_score: row.get(3)?,
                 tele_score: row.get(4)?,
@@ -93,9 +120,39 @@ pub fn db_get_alliance(alliance_key : &str, conn: &Connection) -> Result<Allianc
     )
 }
 
-pub fn db_get_match(match_key : &str, conn : &Connection) -> Result<Match> {
+pub fn db_get_match_team(match_key : &str, team_key : &str, conn : &Connection) -> Result<Match_Team> {
     conn.query_row(
-        "SELECT key, event_key, time, red_score, blue_score FROM matches WHERE key = ?1"
+        "SELECT team_key, epa_after FROM match_team WHERE match_key = ?1 AND team_key = ?2",
+        params![match_key, team_key],
+        |row| {
+            Ok(Match_Team {
+                key: row.get(0)?,
+                epa_after: row.get(1)?,
+            })
+        },
+
+    )
+}
+
+pub fn db_get_match(match_key : &str, conn : &Connection) -> Result<Match> {
+    let red = db_get_alliance(&format!("{}_{:?}", match_key, AllianceColor::Red), conn)?;
+    let blue = db_get_alliance(&format!("{}_{:?}", match_key, AllianceColor::Blue), conn)?;
+
+    conn.query_row(
+        "SELECT key, event_key, time, red_score, blue_score FROM matches WHERE key = ?1",
+        params![match_key],
+        |row| {
+            Ok(Match {
+                key: row.get(0)?,
+                event_key: row.get(1)?,
+                time: row.get(2)?,
+                red_score: row.get(3)?,
+                blue_score: row.get(4)?,
+                red: red,
+                blue: blue,
+            })
+        },
+
     )
 }
 
