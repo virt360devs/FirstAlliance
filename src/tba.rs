@@ -22,7 +22,10 @@ pub struct Alliance {
     pub key: String,
     pub alliance: AllianceColor,
     pub teams: Vec<String>,
-    pub score: u64,
+    pub score: i64,
+    pub auto_score: i64,
+    pub tele_score: i64,
+    pub clean_score: i64,
 }
 
 pub struct Match {
@@ -50,7 +53,7 @@ pub fn api_get_event(event_key : &str, key : &String) -> Result<Event, reqwest::
     return Ok(event);
 }
 
-pub fn api_get_alliance(json : &Value, color : AllianceColor, match_key : &str) -> Alliance {
+pub fn api_get_alliance(json : &Value, breakdown : &Value, color : AllianceColor, match_key : &str) -> Alliance {
     let keys: Vec<String> = json["team_keys"]
         .as_array()
         .unwrap()
@@ -58,11 +61,22 @@ pub fn api_get_alliance(json : &Value, color : AllianceColor, match_key : &str) 
         .map(|v| v.as_str().unwrap().to_string())
         .collect();
 
+    let side = match color {
+        AllianceColor::Red => "red",
+        AllianceColor::Blue => "blue",
+    };
+    let score = json["score"].as_i64().unwrap() as i64;
+    let penalties = breakdown["red"]["foulPoints"].as_i64().unwrap() as i64
+        + breakdown["blue"]["foulPoints"].as_i64().unwrap() as i64;
+
     let result = Alliance {
         key: format!("{}_{:?}", match_key, color),
         alliance: color,
         teams: keys,
-        score: json["score"].as_u64().unwrap() as u64
+        score: score,
+        auto_score: breakdown[side]["totalAutoPoints"].as_i64().unwrap() as i64,
+        tele_score: breakdown[side]["totalTeleopPoints"].as_i64().unwrap() as i64,
+        clean_score: score - penalties
     };
     return result
 }
@@ -82,8 +96,8 @@ pub fn api_get_match(match_key : &str, key : &String) -> Result<Match, reqwest::
         time: json["time"].as_i64().unwrap() as i64,
         red_score: json["alliances"]["red"]["score"].as_i64().unwrap() as i64,
         blue_score: json["alliances"]["blue"]["score"].as_i64().unwrap() as i64,
-        red: api_get_alliance(&json["alliances"]["red"], AllianceColor::Red, match_key),
-        blue: api_get_alliance(&json["alliances"]["blue"], AllianceColor::Blue, match_key)
+        red: api_get_alliance(&json["alliances"]["red"], &json["score_breakdown"], AllianceColor::Red, match_key),
+        blue: api_get_alliance(&json["alliances"]["blue"], &json["score_breakdown"], AllianceColor::Blue, match_key)
     };
     return Ok(result);
 }
