@@ -29,8 +29,6 @@ CREATE TABLE match_team (
     match_key TEXT NOT NULL REFERENCES matches(key),
     alliance_key TEXT NOT NULL REFERENCES match_alliances(key),
     team_key TEXT NOT NULL,
-    
-    epa_before REAL,
     epa_after REAL,
     PRIMARY KEY (match_key, team_key)
 );

@@ -18,6 +18,10 @@ pub enum AllianceColor {
     Blue,
 }
 
+pub struct TeamInMatch {
+    pub key: String,
+    pub epa_after: i64,
+}
 pub struct Alliance {
     pub key: String,
     pub alliance: AllianceColor,
@@ -38,6 +42,8 @@ pub struct Match {
     pub blue : Alliance,
 
 }
+// TODO: create team struct and team in alliance struct
+// TODO: get_team
 
 pub fn api_get_event(event_key : &str, key : &String) -> Result<Event, reqwest::Error> {
     let url = format!("{}/event/{}", ENDPOINT, event_key);
