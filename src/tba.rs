@@ -1,48 +1,8 @@
 #![allow(dead_code)]
 use reqwest::blocking::Client;
-use serde::Deserialize;
 use serde_json::Value;
+use crate::shared::{Event, Match, Alliance, AllianceColor, Match_Team};
 const ENDPOINT: &str = "https://www.thebluealliance.com/api/v3";
-#[derive(Debug, Deserialize)]
-pub struct Event {
-    pub key: String,
-    pub year: u32,
-    pub name: String,
-    pub event_type: i32,
-    pub week: Option<u32>,
-}
-#[derive(Deserialize, Debug)]
-#[serde(rename_all = "lowercase")]
-pub enum AllianceColor {
-    Red,
-    Blue,
-}
-
-pub struct Match_Team {
-    pub key: String,
-    pub epa_after: f64,
-}
-pub struct Alliance {
-    pub key: String,
-    pub alliance: AllianceColor,
-    pub teams: Vec<Match_Team>,
-    pub score: i64,
-    pub auto_score: i64,
-    pub tele_score: i64,
-    pub clean_score: i64,
-}
-
-pub struct Match {
-    pub key: String,
-    pub event_key: String,
-    pub time: i64,
-    pub red_score: i64, 
-    pub blue_score: i64,
-    pub red : Alliance,
-    pub blue : Alliance,
-
-}
-
 
 pub fn api_get_event(event_key : &str, key : &String) -> Result<Event, reqwest::Error> {
     let url = format!("{}/event/{}", ENDPOINT, event_key);
@@ -84,7 +44,8 @@ pub fn api_get_alliance(json : &Value, breakdown : &Value, color : AllianceColor
         score: score,
         auto_score: breakdown[side]["totalAutoPoints"].as_i64().unwrap() as i64,
         tele_score: breakdown[side]["totalTeleopPoints"].as_i64().unwrap() as i64,
-        clean_score: score - penalties
+        clean_score: score - penalties 
+// HACK: subtracting BOTH alliances penalties, since penalties on their alliance aren't a contribution from that alliance, and fouls on the opposition should be counted against them.
     };
     return result
 }

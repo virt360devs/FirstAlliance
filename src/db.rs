@@ -1,34 +1,11 @@
 #![allow(dead_code)]
 #![allow(unused_imports)]
 use rusqlite::{Connection, Result, params};
-use rusqlite::types::{ToSql, ToSqlOutput, FromSql, FromSqlError, FromSqlResult, ValueRef};
-use crate::tba::{Match, Event, AllianceColor, Alliance, Match_Team};
-
-impl FromSql for AllianceColor {
-    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
-        match value.as_str()? {
-            "red" => Ok(AllianceColor::Red),
-            "blue" => Ok(AllianceColor::Blue),
-            _ => Err(FromSqlError::InvalidType),
-        }
-    }
-}
+use crate::shared::{Match, Event, AllianceColor, Alliance, Match_Team};
 
 pub fn create_connection() -> Result<Connection, rusqlite::Error> {
     Connection::open("./db/firstAlliance.db")
 }
-
-
-impl ToSql for AllianceColor {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        let s = match self {
-            AllianceColor::Red => "red",
-            AllianceColor::Blue => "blue",
-        };
-        Ok(ToSqlOutput::from(s))
-    }
-}
-
 
 pub fn db_set_alliance(match_key : &str, alliance : &Alliance, conn : &Connection) -> Result<()> {
   conn.execute(
@@ -155,7 +132,6 @@ pub fn db_get_match(match_key : &str, conn : &Connection) -> Result<Match> {
 
     )
 }
-
 
 pub fn db_get_event(event_key : &str, conn : &Connection) -> Result<Event> {
     conn.query_row(

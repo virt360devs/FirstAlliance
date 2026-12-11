@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 #![allow(unused_imports)]
-use crate::tba::{Match, Event, AllianceColor, Alliance, Match_Team, api_get_event, api_get_alliance, api_get_match};
-use crate::{Reader};
+use crate::shared::{Match, Event, AllianceColor, Alliance, Match_Team, Reader};
+use crate::tba::{api_get_event, api_get_alliance, api_get_match};
 use crate::db::{db_set_match, db_set_event, db_get_match, db_get_event};
 use rusqlite::OptionalExtension;
 use std::error::Error;

@@ -3,15 +3,13 @@
 mod tba;
 mod db;
 mod fetch;
+mod shared;
 use std::env;
-use tba::{api_get_event, api_get_match, Event, Match, Alliance, AllianceColor};
+use shared::{Event, Match, Alliance, AllianceColor, Reader};
+use tba::{api_get_event, api_get_match};
 use db::{create_connection, db_set_event, db_get_event};
 use fetch::{get_event, get_match};
 use rusqlite::{Connection, Result, params};
-pub struct Reader {
-    pub api_key: String,
-    pub db_connection: Connection,
-}
 fn main() {
     println!("Hello, world!");
     let key: String = env::var("TBA_API_KEY").expect("Set the TBA_API_KEY environment variable");
