@@ -56,14 +56,16 @@ pub fn db_set_match(m: &Match, conn : &Connection) -> Result<()> {
 
 pub fn db_set_event(event : &Event, conn : &Connection) -> Result<()> {
     conn.execute(
-        "INSERT INTO events (key, year, name, event_type, week)
-        VALUES (?1, ?2, ?3, ?4, ?5)
+        "INSERT INTO events (key, year, name, event_type, week, start_date, end_date)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
         ON CONFLICT(KEY) DO UPDATE SET
             year = excluded.year,
             name = excluded.name,
             event_type = excluded.event_type,
-            week = excluded.week",
-            params![event.key, event.year, event.name, event.event_type, event.week]
+            week = excluded.week,
+            start_date = excluded.start_date,
+            end_date = excluded.end_date",
+            params![event.key, event.year, event.name, event.event_type, event.week, event.start_date, event.end_date]
     )?;
     Ok(())
 }
@@ -135,7 +137,7 @@ pub fn db_get_match(match_key : &str, conn : &Connection) -> Result<Match> {
 
 pub fn db_get_event(event_key : &str, conn : &Connection) -> Result<Event> {
     conn.query_row(
-        "SELECT key, year, name, event_type, week FROM events WHERE key = ?1",
+        "SELECT key, year, name, event_type, week, start_date, end_date FROM events WHERE key = ?1",
         params![event_key],
         |row| {
             Ok(Event {
@@ -144,6 +146,8 @@ pub fn db_get_event(event_key : &str, conn : &Connection) -> Result<Event> {
                 name: row.get(2)?,
                 event_type: row.get(3)?,
                 week: row.get(4)?,
+                start_date: row.get(5)?,
+                end_date: row.get(6)?,
             })
         },
 
