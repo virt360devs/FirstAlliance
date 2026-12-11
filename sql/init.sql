@@ -6,7 +6,9 @@ CREATE TABLE events (
     etag TEXT,
     last_modified INTEGER,
     computed_at INTEGER,
-    week INTEGER
+    week INTEGER,
+    start_date TEXT NOT NULL,
+    end_date TEXT NOT NULL
 );
 
 CREATE TABLE matches (

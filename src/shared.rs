@@ -1,7 +1,8 @@
 #![allow(dead_code)]
 use rusqlite::Connection;
-use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
+use rusqlite::types::{Assign, FromSql, FromSqlError, FromSqlResult, ToSql, ValueRef};
 use serde::Deserialize;
+use jiff::{civil, tz, Timestamp};
 //put structs in here, for organization.
 pub struct Reader {
     pub api_key: String,
@@ -15,6 +16,8 @@ pub struct Event {
     pub name: String,
     pub event_type: i32,
     pub week: Option<u32>,
+    pub start_date: String, 
+    pub end_date: String,   
 }
 
 #[derive(Deserialize, Debug)]
@@ -22,6 +25,14 @@ pub struct Event {
 pub enum AllianceColor {
     Red,
     Blue,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum EventStatus {
+    Upcoming,
+    Ongoing,
+    Completed,
 }
 
 pub struct Match_Team {
@@ -49,6 +60,24 @@ pub struct Match {
     pub blue: Alliance,
 }
 
+pub fn check_event_status(event : &Event) -> Result<EventStatus, jiff::Error> {
+    fn is_after_date(date : &str) -> Result<bool, jiff::Error> {
+        let date_formatted : civil::Date = date.parse()?;
+        let ts = date_formatted.to_zoned_datetime(tz::TimeZone::UTC)?.timestamp().as_second();
+        let now : i64 = Timestamp::now().as_second();
+        Ok(now > ts)
+    }
+    if is_after_date(&event.start_date)? == true {
+        if is_after_date(&event.end_date)? == true {
+            return Ok(EventStatus::Completed)
+        } else {
+            return Ok(EventStatus::Ongoing)
+        }
+    } else {
+        return Ok(EventStatus::Ongoing)
+    }
+}
+
 impl FromSql for AllianceColor {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
         match value.as_str()? {
@@ -60,11 +89,11 @@ impl FromSql for AllianceColor {
 }
 
 impl ToSql for AllianceColor {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+    fn to_sql(&self, a: Assign) -> rusqlite::Result<()> {
         let s = match self {
             AllianceColor::Red => "red",
             AllianceColor::Blue => "blue",
         };
-        Ok(ToSqlOutput::from(s))
+        s.to_sql(a)
     }
 }
